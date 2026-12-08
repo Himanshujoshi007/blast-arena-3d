@@ -1,5 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
+import { Capacitor } from '@capacitor/core';
 import { io } from 'socket.io-client';
 import {
   ArenaSnapshot,
@@ -22,7 +23,8 @@ const CAMERA_ORDER: CameraMode[] = ['tpp-shoulder', 'tpp-far', 'tpp-top', 'fpp']
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const sceneMgr = new SceneManager(canvas);
-const socket = io();
+const SERVER_URL = Capacitor.isNativePlatform() ? 'https://blast-arena-3d.onrender.com' : undefined;
+const socket = SERVER_URL ? io(SERVER_URL) : io();
 
 let myId = '';
 let aimYaw = 0;
