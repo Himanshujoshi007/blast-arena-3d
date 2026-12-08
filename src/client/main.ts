@@ -331,8 +331,8 @@ socket.on('lobby:info', (info: LobbyInfo) => {
     .map(
       (p) => `
       <div class="player-chip">
-        <span class="player-dot" style="background:${p.avatar.color}"></span>
-        <span>${p.name}${p.id === info.hostId ? ' 👑' : ''}</span>
+        <span class="player-dot" style="background:${escapeHtml(p.avatar.color)}"></span>
+        <span>${escapeHtml(p.name)}${p.id === info.hostId ? ' 👑' : ''}</span>
       </div>
     `
     )
@@ -425,7 +425,7 @@ socket.on('game:snapshot', (snap: ArenaSnapshot) => {
   }
 
   killFeedEl.innerHTML = snap.killFeed
-    .map((k) => `<div class="kill-item">${k.killer} [${k.weapon}] ${k.victim}</div>`)
+    .map((k) => `<div class="kill-item">${escapeHtml(k.killer)} [${escapeHtml(k.weapon)}] ${escapeHtml(k.victim)}</div>`)
     .join('');
 });
 
@@ -508,3 +508,16 @@ function animate(): void {
   sceneMgr.renderFrame(myId, aimYaw, aimPitch, aimPoint, isPlaying, isHallucinating, scopeZoom);
 }
 animate();
+
+function escapeHtml(str: string): string {
+  return String(str).replace(/[&<>"']/g, (c) => {
+    const map: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return map[c] || c;
+  });
+}

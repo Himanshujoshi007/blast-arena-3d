@@ -102,6 +102,17 @@ function makeGunSlot(weapon: WeaponId): GunSlotState {
   return { weapon, mag: def.magSize, reserve: def.startReserve };
 }
 
+function sanitizeName(raw: string): string {
+  return (raw || 'Striker').replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Striker';
+}
+
+function sanitizeAvatar(raw?: Partial<AvatarConfig>): AvatarConfig {
+  const color = raw?.color && AVATAR_COLORS.includes(raw.color) ? raw.color : AVATAR_COLORS[0];
+  const hat = raw?.hat && HAT_OPTIONS.some((h) => h.id === raw.hat) ? raw.hat : 'visor';
+  const weapon = raw?.weapon && WEAPONS[raw.weapon] ? raw.weapon : 'pulse-rifle';
+  return { color, hat, weapon };
+}
+
 export class GameRoom {
   public readonly roomCode: string;
   public hostId: string;
@@ -163,21 +174,20 @@ export class GameRoom {
   public updateAvatar(id: string, avatar: AvatarConfig): void {
     const p = this.players.get(id);
     if (!p) return;
-    p.avatar = avatar;
+    p.avatar = sanitizeAvatar(avatar);
     this.emitLobbyInfo();
   }
 
   public addHumanPlayer(id: string, name: string, avatar?: Partial<AvatarConfig>): void {
     if (this.players.has(id)) return;
-    const color = avatar?.color || AVATAR_COLORS[this.players.size % AVATAR_COLORS.length];
-    const hat = avatar?.hat || 'visor';
-    const weapon = avatar?.weapon || 'pulse-rifle';
+    const safeAvatar = sanitizeAvatar(avatar);
+    const color = avatar?.color ? safeAvatar.color : AVATAR_COLORS[this.players.size % AVATAR_COLORS.length];
 
     this.players.set(id, {
       id,
-      name: (name || 'Striker').trim().slice(0, 14) || 'Striker',
+      name: sanitizeName(name),
       isBot: false,
-      avatar: { color, hat, weapon },
+      avatar: { ...safeAvatar, color },
       body: null,
       input: {
         moveX: 0,
@@ -193,7 +203,7 @@ export class GameRoom {
       armor: 25,
       kills: 0,
       deaths: 0,
-      slots: [makeGunSlot(weapon), makeGunSlot('bolt-sniper')],
+      slots: [makeGunSlot(safeAvatar.weapon), makeGunSlot('bolt-sniper')],
       activeSlot: 0,
       reloadTimer: 0,
       medkits: 1,
@@ -261,7 +271,7 @@ export class GameRoom {
       this.startReload(p);
     }
     if (input.jump) p.jumpBuffer = 0.12;
-    if (input.useMedkit && p.medkits > 0 && p.hp < p.maxHp && !p.body === false) {
+    if (input.useMedkit && p.medkits > 0 && p.hp < p.maxHp && Boolean(p.body)) {
       p.medkits--;
       p.hp = Math.min(p.maxHp, p.hp + 60);
     }
