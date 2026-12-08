@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -13,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Install dependencies & build web client
         run: |
@@ -33,9 +36,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../BlastArena3D.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: blast-arena-3d-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: BlastArena3D.apk
+
+      - name: Publish Public GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Blast Arena 3D (Android APK)
+          body: Download `BlastArena3D.apk` below to install on Android!
+          files: BlastArena3D.apk
