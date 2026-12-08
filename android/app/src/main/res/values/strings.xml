@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Blast Arena 3D</string>
+    <string name="title_activity_main">Blast Arena 3D</string>
+    <string name="package_name">com.blastarena.game</string>
+    <string name="custom_url_scheme">com.blastarena.game</string>
+</resources>
