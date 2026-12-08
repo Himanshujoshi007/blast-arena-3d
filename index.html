@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Blast Arena 3D — Tactical Battleground</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Visual FX Overlays -->
+    <div id="hallucination-fx" class="fx-overlay hidden"></div>
+    <div id="flashbang-fx" class="fx-overlay hidden"></div>
+    <div id="sniper-scope" class="sniper-scope hidden">
+      <div class="scope-circle">
+        <div class="scope-line-h"></div>
+        <div class="scope-line-v"></div>
+        <div id="scope-zoom-label" class="scope-zoom-label">2.6x ZOOM (Scroll)</div>
+      </div>
+    </div>
+
+    <!-- Title / Avatar & Account Overlay -->
+    <div id="menu-overlay" class="overlay">
+      <div class="card menu-card">
+        <div class="top-actions">
+          <button id="btn-google-login" class="btn-mini">G Google Sign-In</button>
+          <button id="btn-open-settings" class="btn-mini">⚙ Settings</button>
+        </div>
+        <div class="badge">400m TACTICAL BATTLEGROUND</div>
+        <h1 class="logo">BLAST<span>ARENA 3D</span></h1>
+        <p class="subtitle">TPP / FPP • 2-Gun Loadout • Scoped Snipers • Mushroom Gun • Grenades</p>
+
+        <div class="input-group">
+          <label for="player-name">Avatar Name</label>
+          <input id="player-name" type="text" maxlength="14" placeholder="Enter nickname..." value="Striker" />
+        </div>
+
+        <div class="custom-section">
+          <div class="custom-row">
+            <label>Avatar Color</label>
+            <div id="color-swatches" class="swatches"></div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="hat-select">Headgear</label>
+              <select id="hat-select"></select>
+            </div>
+            <div>
+              <label for="weapon-select">Primary Gun</label>
+              <select id="weapon-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-quick-play" class="btn btn-primary">Quick Play</button>
+          <button id="btn-create-room" class="btn btn-secondary">Create Room</button>
+        </div>
+
+        <div class="join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="CODE" />
+          <button id="btn-join-room" class="btn btn-accent">Join Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lobby Overlay -->
+    <div id="lobby-overlay" class="overlay hidden">
+      <div class="card lobby-card">
+        <div class="lobby-header">
+          <div>
+            <span class="label">ROOM CODE</span>
+            <div class="room-code-box">
+              <strong id="lobby-room-code">----</strong>
+              <button id="btn-copy-code" class="btn-mini">Copy</button>
+            </div>
+          </div>
+          <div>
+            <span class="label">PLAYERS</span>
+            <strong id="lobby-player-count" class="count-val">1 / 8</strong>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="map-select">Select 400m Battleground Map</label>
+          <select id="map-select"></select>
+        </div>
+
+        <div id="lobby-players" class="player-grid"></div>
+
+        <label class="toggle-row">
+          <input id="toggle-bots" type="checkbox" checked />
+          <span>Fill empty slots with AI Bots (up to 8)</span>
+        </label>
+
+        <button id="btn-start-game" class="btn btn-primary btn-large">DEPLOY TO MAP!</button>
+        <p id="lobby-waiting-msg" class="waiting-msg hidden">Waiting for host to deploy...</p>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="card settings-card">
+        <h2>⚙ GAME SETTINGS</h2>
+        <div class="custom-section">
+          <div>
+            <label for="setting-graphics">Graphics Quality</label>
+            <select id="setting-graphics">
+              <option value="high">High (Soft Shadows + Full Res)</option>
+              <option value="medium">Medium (Balanced)</option>
+              <option value="low">Low (Max FPS / Mobile)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-camera">Camera Perspective (V to cycle)</label>
+            <select id="setting-camera">
+              <option value="tpp-shoulder">TPP — Over-the-Shoulder (PUBG)</option>
+              <option value="tpp-far">TPP — Wide 3rd Person</option>
+              <option value="tpp-top">TPP — Top-Down Tactical</option>
+              <option value="fpp">FPP — 1st Person</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-volume">Sound Volume</label>
+            <input id="setting-volume" type="range" min="0" max="100" value="50" />
+          </div>
+          <label class="toggle-row">
+            <input id="setting-touch" type="checkbox" />
+            <span>Show On-Screen Mobile / Touch Controls</span>
+          </label>
+        </div>
+        <button id="btn-close-settings" class="btn btn-primary btn-large" style="margin-top:16px">Save &amp; Close</button>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div id="fpp-crosshair" class="crosshair hidden">+</div>
+      <div id="hit-marker" class="hit-marker hidden">✕</div>
+
+      <div class="hud-top">
+        <div class="hud-pill">
+          <span class="label">TIME</span>
+          <strong id="hud-timer">10:00</strong>
+        </div>
+
+        <div class="hud-pill">
+          <span class="label">KOs</span>
+          <strong id="hud-kills">0</strong>
+        </div>
+
+        <div class="hud-pill">
+          <span class="label">LEADER</span>
+          <strong id="hud-leader">-</strong>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-toggle-cam" class="btn-mini">TPP-SHOULDER (V)</button>
+          <button id="btn-hud-inv" class="btn-mini">Bag (I)</button>
+          <button id="btn-hud-settings" class="btn-mini">⚙</button>
+        </div>
+      </div>
+
+      <div id="kill-feed" class="kill-feed"></div>
+
+      <div class="pointer-hint">
+        WASD Move • Mouse / Q &amp; E Aim • Left-Click Shoot • R Reload • Right-Click/Z Scope • Space Jump • V Camera
+      </div>
+
+      <div id="respawn-banner" class="respawn-banner hidden">ELIMINATED — Respawning...</div>
+
+      <div class="hud-bottom">
+        <div class="vitals-box">
+          <div class="bar-row">
+            <span class="label">ARMOR</span>
+            <div class="hp-bar-bg"><div id="armor-bar-fill" class="armor-bar-fill"></div></div>
+            <strong id="armor-text">25</strong>
+          </div>
+          <div class="bar-row">
+            <span class="label">HP</span>
+            <div class="hp-bar-bg"><div id="hp-bar-fill" class="hp-bar-fill"></div></div>
+            <strong id="hp-text">100</strong>
+          </div>
+        </div>
+
+        <div class="loadout-box">
+          <div id="reload-banner" class="reload-badge hidden">RELOADING...</div>
+          <div class="slots-row">
+            <button id="slot-0-btn" class="gun-slot active">
+              <span class="slot-name">1: Pulse Rifle</span>
+              <span class="slot-ammo">30 / 120</span>
+            </button>
+            <button id="slot-1-btn" class="gun-slot">
+              <span class="slot-name">2: Bolt Sniper</span>
+              <span class="slot-ammo">5 / 20</span>
+            </button>
+          </div>
+          <div class="items-row">
+            <button id="btn-reload" class="item-chip">R Reload</button>
+            <button id="btn-medkit" class="item-chip">H Medkit (<span id="cnt-med">1</span>)</button>
+            <button id="btn-frag" class="item-chip">G Frag (<span id="cnt-frag">1</span>)</button>
+            <button id="btn-flash" class="item-chip">B Flash (<span id="cnt-flash">1</span>)</button>
+            <button id="btn-sticky" class="item-chip">T Sticky (<span id="cnt-sticky">1</span>)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory Modal -->
+      <div id="inventory-modal" class="scoreboard hidden">
+        <h3>BACKPACK INVENTORY (I)</h3>
+        <div id="inv-details"></div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div class="dpad">
+          <button data-key="KeyW">▲</button>
+          <div>
+            <button data-key="KeyA">◀</button>
+            <button data-key="KeyS">▼</button>
+            <button data-key="KeyD">▶</button>
+          </div>
+        </div>
+        <div class="touch-actions">
+          <button id="touch-jump">JUMP</button>
+          <button id="touch-shoot" class="shoot-btn">FIRE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match End Overlay -->
+    <div id="match-end-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="crown-icon">🏆</div>
+        <h2>MATCH COMPLETE!</h2>
+        <div id="match-winner" class="winner-name">Striker</div>
+        <p class="subtitle">Returning to lobby...</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>
